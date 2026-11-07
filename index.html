@@ -205,29 +205,102 @@ document.addEventListener('DOMContentLoaded', function () {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(doSave, 1200);
   }
-  function doSave() {
-    if (!TOKEN || !LOADED) return;
-    setStatus('saving', '儲存中…');
-    var payload = { mainCap: mainCap, t9Cap: t9Cap, t1Type: t1Type, tables: tables };
-    var seatStr = JSON.stringify(payload);
-    var getUrl = BASE_URL + '?action=saveSeatData&token=' + encodeURIComponent(TOKEN) + '&seat=' + encodeURIComponent(seatStr);
-    if (getUrl.length <= 2000) {
-      fetch(getUrl)
-        .then(function(r){ return r.json(); })
-        .then(function(res){
-          if (res && res.success === false) setStatus('error', '⚠️ 未儲存：' + (res.error || '後端拒絕') + '，請重新整理頁面');
-          else setStatus('saved', '✓ 已儲存 ' + timeStr());
-        })
-        .catch(function(e){ setStatus('error', '儲存失敗：' + e.message); });
-    } else {
-      fetch(BASE_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ token: TOKEN, action: 'saveSeatData', seat: payload })
-      }).then(function(){ setStatus('saved', '✓ 已儲存 ' + timeStr()); })
-        .catch(function(e){ setStatus('error', '儲存失敗：' + e.message); });
-    }
+  // ── 多人同步（通用）：每 6 秒抓雲端最新版合併到畫面；存檔時送出「打開時的版本＋我的版本」，由伺服器鎖定後合併，只寫入我改過的位子 ──
+  var SY_BASE = null, SY_SAVING = false;
+  function syFlat(o, p, m) {
+    m = m || {};
+    if (Array.isArray(o)) { m[p + '@a'] = String(o.length); o.forEach(function(v, i){ syFlat(v, p + '.' + i, m); }); }
+    else if (o && typeof o === 'object') { m[p + '@o'] = '1'; Object.keys(o).forEach(function(k){ syFlat(o[k], p + '.' + k, m); }); }
+    else m[p] = JSON.stringify(o === undefined ? null : o);
+    return m;
   }
+  function syUnflat(m) {
+    var kids = {};
+    Object.keys(m).forEach(function(k){
+      var base = k.replace(/@[ao]$/, ''), i = base.lastIndexOf('.');
+      if (i < 0 && base === '') return;
+      var parent = base.slice(0, i), seg = base.slice(i + 1);
+      (kids[parent] = kids[parent] || {})[seg] = 1;
+    });
+    function build(p) {
+      if (m[p + '@a'] !== undefined) { var n = +m[p + '@a'], a = []; for (var i = 0; i < n; i++) a.push(has(p + '.' + i) ? build(p + '.' + i) : null); return a; }
+      if (m[p + '@o'] !== undefined) { var o = {}; Object.keys(kids[p] || {}).forEach(function(s){ if (has(p + '.' + s)) o[s] = build(p + '.' + s); }); return o; }
+      return m[p] !== undefined ? JSON.parse(m[p]) : null;
+    }
+    function has(q) { return m[q] !== undefined || m[q + '@a'] !== undefined || m[q + '@o'] !== undefined; }
+    return build('');
+  }
+  function syMerge(base, mine, theirs) {
+    var b = syFlat(base, ''), l = syFlat(mine, ''), r = syFlat(theirs, ''), out = {}, keys = {}, conf = [];
+    [b, l, r].forEach(function(o){ Object.keys(o).forEach(function(k){ keys[k] = 1; }); });
+    Object.keys(keys).forEach(function(k){
+      var bv = b[k], lv = l[k], rv = r[k];
+      if (lv === bv) { if (rv !== undefined) out[k] = rv; }
+      else if (rv === bv || rv === lv) { if (lv !== undefined) out[k] = lv; }
+      else { conf.push(k); if (lv !== undefined) out[k] = lv; out['__t' + k] = rv; }
+    });
+    var named = conf.filter(function(k){ return /\.name$/.test(k); });
+    if (named.length && !confirm('另一位剛好也改了同樣的位子（' + named.length + ' 處），例如：\n「' + JSON.parse(l[named[0]] || 'null') + '」／對方「' + JSON.parse(r[named[0]] || 'null') + '」\n\n按「確定」保留你的版本，按「取消」改用對方的版本。')) {
+      conf.forEach(function(k){ if (out['__t' + k] !== undefined) out[k] = out['__t' + k]; else delete out[k]; });
+    }
+    Object.keys(out).forEach(function(k){ if (k.indexOf('__t') === 0) delete out[k]; });
+    return syUnflat(out);
+  }
+  function syFetch() {
+    return fetch(BASE_URL + '?token=' + encodeURIComponent(TOKEN) + '&action=getSeatData&_=' + Date.now())
+      .then(function(r){ return r.json(); }).then(function(d){ return (d && d.seat) || null; });
+  }
+  function sySync(remote) {
+    if (!remote) return false;
+    var rs = JSON.stringify(remote);
+    if (SY_BASE === null || rs === SY_BASE) return false;
+    var mine = syGet(), merged = syMerge(JSON.parse(SY_BASE), mine, remote);
+    SY_BASE = rs;
+    if (JSON.stringify(merged) === JSON.stringify(mine)) return false;
+    sySet(merged);
+    setStatus('saved', '↻ 已同步另一位的修改 ' + new Date().getHours() + ':' + String(new Date().getMinutes()).padStart(2, '0'));
+    return true;
+  }
+  function doSave() {
+    saveTimer = null;
+    if (!TOKEN || !LOADED) return;
+    if (SY_SAVING) { scheduleSave(); return; }
+    var payload = syGet(), str = JSON.stringify(payload);
+    if (str === SY_BASE) { setStatus('saved', '✓ 已儲存'); return; }
+    SY_SAVING = true;
+    setStatus('saving', '儲存中…');
+    fetch(BASE_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token: TOKEN, action: 'saveSeatData', seat: payload, base: SY_BASE ? JSON.parse(SY_BASE) : null }) })
+      .then(function(){ return syFetch(); })
+      .then(function(remote){ SY_BASE = str; sySync(remote); SY_SAVING = false; setStatus('saved', '✓ 已儲存 ' + new Date().getHours() + ':' + String(new Date().getMinutes()).padStart(2, '0')); })
+      .catch(function(e){ SY_SAVING = false; setStatus('error', '儲存失敗：' + e.message + '（稍後會自動重試）'); setTimeout(scheduleSave, 8000); });
+  }
+  function syBusy() {
+    var a = document.activeElement;
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'radio' && a.type !== 'checkbox') return true;
+    if (document.getElementById('tagMenu')) return true;
+    var mk = document.getElementById('mask'); if (mk && mk.classList.contains('show')) return true;
+    return false;
+  }
+  function syPoll() {
+    if (!TOKEN || !LOADED || SY_SAVING || saveTimer || document.hidden || syBusy()) return;
+    syFetch().then(function(remote){ if (!SY_SAVING && !saveTimer && !syBusy()) sySync(remote); }).catch(function(){});
+  }
+  setInterval(syPoll, 6000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) syPoll(); });
+  window.addEventListener('focus', syPoll);
+  function syGet() { return JSON.parse(JSON.stringify({ mainCap: mainCap, t9Cap: t9Cap, t1Type: t1Type, tables: tables })); }
+  function sySet(seat) {
+    mainCap = seat.mainCap || 18; t9Cap = seat.t9Cap || 10; t1Type = seat.t1Type === 'couple' ? 'couple' : 'round';
+    seed();
+    Object.keys(seat.tables || {}).forEach(function(k){
+      if (tables[k]) { var s0 = seat.tables[k]; tables[k].label = s0.label || tables[k].label; tables[k].customLabel = !!s0.customLabel; if (s0.seats && s0.seats.length) tables[k].seats = s0.seats; }
+    });
+    document.getElementById('mainCapSelect').value = String(mainCap);
+    document.getElementById('t9CapSelect').value = String(t9Cap);
+    document.getElementById('t1TypeSelect').value = t1Type;
+    render();
+  }
+
 
   // ── 菜單資料（與 Form_courtyard.html 保持同步，用於菜色下拉短碼）──
   var NEW_MENU = {
@@ -860,6 +933,7 @@ document.addEventListener('DOMContentLoaded', function () {
         render();
         setStatus('saved', '已載入');
         LOADED = true;
+        SY_BASE = JSON.stringify(seat && seat.tables ? seat : syGet());
         lockEl.remove();
       })
       .catch(function(){
