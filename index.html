@@ -629,6 +629,10 @@ document.addEventListener('DOMContentLoaded', function () {
       return '<span style="color:' + (bad ? '#c0392b' : '#2d8a3e') + '">' + label + ' <b>' + n + '</b>（確認單 ' + f + '）' + (bad ? ' ⚠️' : ' ✓') + '</span>';
     }
     var parts = [cmp('兒童餐', kidMeal, FORM.paxKidMeal), cmp('兒童椅', chair, FORM.kidsChair)];
+    // 主餐統計（例：牛 12、鴨 10、素 2），方便和確認單、餐廳核對
+    var mc = {}, mo = [];
+    Object.keys(tables).forEach(function(k){ tables[k].seats.forEach(function(x){ if (!x.name.trim()) return; var c = seatMeal(x).cat; if (c === '兒童餐' || c === '兒童共餐' || c === '未選') return; if (!mc[c]) mo.push(c); mc[c] = (mc[c] || 0) + 1; }); });
+    if (mo.length) parts.unshift('🍽 ' + mo.map(function(c){ return escH(c) + ' <b>' + mc[c] + '</b>'; }).join('｜'));
     if (share) parts.push('兒童共餐 <b>' + share + '</b>');
     if (noDish) parts.push('<span style="color:#c8860a">未選餐 <b>' + noDish + '</b></span>');
     if (tables.t1 && tables.t1.seats.some(function(s){ return s.name.trim() && s.kid; })) parts.push('<span style="color:#c0392b">⚠️ ' + escH(tables.t1.label) + '靠近音響擺放處，音量較大，嬰幼兒建議改坐其他桌</span>');
