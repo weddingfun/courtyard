@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 檔案：seating_courtyard.html｜版本：2026-10-23 -->
+<!-- 檔案：seating_courtyard.html｜版本：2026-12-25 加包廂區 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
@@ -73,6 +73,17 @@ h1 { font-size:16px; letter-spacing:2px; text-align:center; margin-bottom:2px; }
 .seat.veg { background:#D4EDCC; color:#2d6a21; }
 .seat.kid { background:#CFE3F5; color:#1a4a7a; }
 .seat.veg.kid { background:linear-gradient(135deg,#D4EDCC 50%,#CFE3F5 50%); color:#1a1a1a; }
+.box-title { width:900px; margin:22px auto 6px; font-size:14px; font-weight:700; color:#9D380E; display:flex; justify-content:space-between; }
+.box-title span { font-size:11px; font-weight:400; color:#777; }
+.box-plan { position:relative; margin:0 auto; background:#FCFBF8; }
+.bx { position:absolute; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center; }
+.bx.wall { border:5px solid #777; }
+.bx.zl { background:#F5F0FA; } .bx.zr { background:#FDF1EE; } .bx.off { padding-bottom:300px; background:#ECECEC; color:#777; font-size:12px; line-height:1.7; }
+.bx.part { background:#777; } .bx.win { background:#BFDDF0; } .bx.cab { background:#ddd; color:#777; font-size:10px; letter-spacing:2px; }
+.bx.door { background:#fff; border:3px solid #777; border-bottom:none; font-size:11px; font-weight:700; color:#444; line-height:1.6; }
+.bx.hall { background:#EFEFEF; color:#666; font-size:11px; justify-content:space-between; padding:0 14px; }
+.bx.tb { border:1.5px solid #5A8A52; background:#E4F2E0; border-radius:6px; color:#3d6636; font-size:11px; font-weight:700; line-height:1.5; cursor:pointer; }
+.box-plan .r-seat { position:absolute; width:56px; transform:translate(-50%,-50%); }
 .dish-select { font-size:11px; padding:3px 1px; border:1px solid #ddd; border-radius:3px; width:100%; background:#fff; }
 .pf-text { display:none; }
 
@@ -102,6 +113,11 @@ h1 { font-size:16px; letter-spacing:2px; text-align:center; margin-bottom:2px; }
   <div class="cap-select">一桌
     <select id="t1TypeSelect">
       <option value="round">圓桌 6人</option><option value="couple">雙人主桌（方桌）</option>
+    </select>
+  </div>
+  <div class="cap-select" id="boxCtl" style="display:none">包廂
+    <select id="boxSelect">
+      <option value="">不使用</option><option value="R">右側 18人（左側新娘房，一般配置）</option><option value="L">左側 18人（右側新娘房）</option><option value="LR">左＋右 44人（無新娘房）</option>
     </select>
   </div>
   <button class="btn ghost" onclick="openPrintWindow()">🖨️ 列印</button>
@@ -180,6 +196,7 @@ h1 { font-size:16px; letter-spacing:2px; text-align:center; margin-bottom:2px; }
     </div>
 
   </div>
+  <div id="boxArea" style="display:none"></div>
 </div></div>
 
 <script>
@@ -289,9 +306,9 @@ document.addEventListener('DOMContentLoaded', function () {
   setInterval(syPoll, 6000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) syPoll(); });
   window.addEventListener('focus', syPoll);
-  function syGet() { return JSON.parse(JSON.stringify({ mainCap: mainCap, t9Cap: t9Cap, t1Type: t1Type, tables: tables })); }
+  function syGet() { return JSON.parse(JSON.stringify({ mainCap: mainCap, t9Cap: t9Cap, t1Type: t1Type, box: boxMode, tables: tables })); }
   function sySet(seat) {
-    mainCap = seat.mainCap || 18; t9Cap = seat.t9Cap || 10; t1Type = seat.t1Type === 'couple' ? 'couple' : 'round';
+    mainCap = seat.mainCap || 18; t9Cap = seat.t9Cap || 10; t1Type = seat.t1Type === 'couple' ? 'couple' : 'round'; boxMode = seat.box || '';
     seed();
     Object.keys(seat.tables || {}).forEach(function(k){
       if (tables[k]) { var s0 = seat.tables[k]; tables[k].label = s0.label || tables[k].label; tables[k].customLabel = !!s0.customLabel; if (s0.seats && s0.seats.length) tables[k].seats = s0.seats; }
@@ -360,6 +377,72 @@ document.addEventListener('DOMContentLoaded', function () {
   // 場圖版型由主控表 venueLayoutVariant 欄位決定（新人端不可見/不可改，避免造成困擾）
   // 欄位值：'整套音響' → plan（音控台/雅座二/雅座一）；'單顆音響'或其他（含空白）→ venue（雅座二/雅座一/音控台，預設）
   var layoutVariant = 'venue';
+  // ── 包廂區（玻璃屋旁多功能空間）：依竣工圖等比例，單位公分 ──
+  // 同事在新人的座位表網址後面加 &box=1（一般配置：左側新娘房、右側 18 位）開啟一次即存檔；特殊情況用 &box=L／&box=LR；新人原網址之後就會看到包廂
+  var BOX_URL = (location.search.match(/[?&]box=(LR|L|R|1)\b/) || [])[1] || ''; if (BOX_URL === '1') BOX_URL = 'R';   // 預設：左側新娘房、右側賓客 18 位
+  var BOX_SIDES = { LR: ['L','M','R'], L: ['L'], R: ['R'] };
+  var boxMode = '';
+  var BOX_W = 855, BOX_H = 642, BOX_SPLIT = 427.5;   // 隔間在正中間（竣工圖為左右兩間等大的多功能空間）
+  function seq(a, step, n, f) { var o = []; for (var i = 0; i < n; i++) o.push(f(a + step * i)); return o; }
+  var BOX_TABLES = [
+    { key:'b1', label:'包廂一', side:'L', r:[75,65,240,90], s:[].concat(seq(105,60,4,function(x){ return [x,42,1]; }), [[346,110]], seq(285,-60,4,function(x){ return [x,178]; }), [[44,110]]) },
+    { key:'b2', label:'包廂二', side:'L', r:[110,300,90,180], s:[].concat([[155,277,1]], seq(330,60,3,function(y){ return [228,y]; }), [[155,503]], seq(450,-60,3,function(y){ return [82,y]; })) },
+    { key:'b3', label:'包廂三', side:'M', r:[455,25,80,120], s:[[427,55],[563,55],[427,115],[563,115]] },
+    { key:'b4', label:'包廂四', side:'M', r:[455,185,80,120], s:[[427,215],[563,215],[427,275],[563,275]] },
+    { key:'b5', label:'包廂長桌', side:'R', r:[680,30,90,540], s:[].concat(seq(60,60,9,function(y){ return [652,y]; }), seq(60,60,9,function(y){ return [798,y]; })) },
+  ];
+  function boxOn() { var m = BOX_SIDES[boxMode] || []; return BOX_TABLES.filter(function(b){ return m.indexOf(b.side) >= 0; }).map(function(b){
+    if (b.key !== 'b5' || boxMode !== 'R') return b;
+    var dx = -38;   // 只開右側時長桌置中，兩邊走道等寬
+    return { key:b.key, label:b.label, side:b.side, r:[b.r[0] + dx, b.r[1], b.r[2], b.r[3]], s:b.s.map(function(p){ return [p[0] + dx, p[1]]; }) };
+  }); }
+  function boxSeats() { return boxOn().reduce(function(n, b){ return n + b.s.length; }, 0); }
+  function setBox(m) {
+    boxMode = m;
+    var on = boxOn().map(function(b){ return b.key; });
+    BOX_TABLES.forEach(function(b){
+      if (on.indexOf(b.key) < 0) delete tables[b.key];
+      else if (!tables[b.key]) tables[b.key] = { label:b.label, customLabel:false, seats:mkSeats(b.s.length) };
+    });
+    render(); scheduleSave();
+  }
+  // 底圖（畫面、列印共用）；u：長度換算函式
+  function boxBase(u) {
+    var d = function(c, x, y, w, h, t) { return '<div class="bx ' + c + '" style="left:' + u(x) + ';top:' + u(y) + ';width:' + u(w) + ';height:' + u(h) + '">' + (t || '') + '</div>'; };
+    var m = BOX_SIDES[boxMode] || [], L = m.indexOf('L') >= 0, R = m.indexOf('R') >= 0;
+    var offT = '新娘房<br>不安排賓客座位';
+    return d(L ? 'zl' : 'off', 0, 0, BOX_SPLIT, BOX_H, L ? '' : offT) + d(R ? (L ? 'zl' : 'zr') : 'off', BOX_SPLIT, 0, BOX_W - BOX_SPLIT, BOX_H, R ? '' : offT) + (L && R ? '' : d('part', BOX_SPLIT - 3, 0, 6, 333)) +
+      d('cab', 0, 594, 335, 48, '櫃　體') + d('cab', 520, 594, 335, 48, '櫃　體') + d('wall', -5, -5, BOX_W + 10, BOX_H + 10) +
+      [[55,88],[184,87],[583,86],[713,86]].map(function(w){ return d('win', w[0], -5, w[1], 5); }).join('') +
+      [[121,89],[425,87]].map(function(w){ return d('win', -5, w[0], 5, w[1]); }).join('') +
+      [[121,86],[373,87]].map(function(w){ return d('win', BOX_W, w[0], 5, w[1]); }).join('') +
+      d('door', 335, 333, 185, 314, '包廂入口<br>← 左側　右側 →') +
+      d('hall', -5, 647, BOX_W + 10, 40, '<span>← 往洗手間</span><span>走　廊</span><span>往玻璃屋 →</span>');
+  }
+  function renderBox() {
+    var area = document.getElementById('boxArea'), on = boxOn();
+    document.getElementById('boxCtl').style.display = BOX_URL ? '' : 'none';
+    document.getElementById('boxSelect').value = boxMode;
+    area.style.display = on.length ? '' : 'none'; area.innerHTML = '';
+    if (!on.length) return;
+    var S = 1.03, u = function(n){ return (n * S).toFixed(1) + 'px'; };
+    area.innerHTML = '<div class="box-title">包廂區座位<span>共 ' + boxSeats() + ' 位｜與玻璃屋不同空間，看不到舞台</span></div><div class="box-plan" style="width:' + u(BOX_W) + ';height:' + u(690) + '">' + boxBase(u) + '</div>';
+    var plan = area.lastChild;
+    on.forEach(function(b){
+      var t = tables[b.key]; if (!t) return;
+      var e = document.createElement('div'); e.className = 'bx tb';
+      e.style.cssText = 'left:' + u(b.r[0]) + ';top:' + u(b.r[1]) + ';width:' + u(b.r[2]) + ';height:' + u(b.r[3]);
+      e.innerHTML = '<div>' + escH(t.label) + '<br>' + b.s.length + '人</div>'; e.onclick = function(){ renameTable(b.key); };
+      plan.appendChild(e);
+      b.s.forEach(function(p, i){
+        if (!t.seats[i]) return;
+        var c = makeSeatCell(b.key, i); c.classList.add('r-seat'); c.style.left = u(p[0]); c.style.top = u(p[1]);
+        if (p[2]) c.style.flexDirection = 'column-reverse';
+        plan.appendChild(c);
+      });
+    });
+  }
+
   var tables = {}; // { mainTable:{label,seats:[]}, yz1:{...}, ... }
 
   var LAYOUT_POS = {
@@ -402,6 +485,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var n = def.key === 'mainTable' ? mainCap : (def.key === 't9' ? t9Cap : (def.key === 't1' && t1Type === 'couple' ? 2 : def.n));
       tables[def.key] = { label: def.label, customLabel: false, seats: mkSeats(n) };
     });
+    boxOn().forEach(function(b){ tables[b.key] = { label: b.label, customLabel: false, seats: mkSeats(b.s.length) }; });
   }
 
   function resizeSeats(key, n) {
@@ -602,6 +686,7 @@ document.addEventListener('DOMContentLoaded', function () {
     renderLongH('mainTable', document.getElementById('mainTableBox'));
     renderLongH('study', document.getElementById('studyBox'));
     renderLongH('t9', document.getElementById('t9Box'));
+    renderBox();
     updateStat();
   }
 
@@ -714,7 +799,20 @@ document.addEventListener('DOMContentLoaded', function () {
       '<div class="g2">' + t.seats.map(cellV).join('') + '</div></div>';
   }
 
-  var PRINT_ORDER = ['mainTable','t1','t2','t3','t4','t5','t6','t7','t8','yz2','yz1','t9','study'];
+  var PRINT_ORDER = ['mainTable','t1','t2','t3','t4','t5','t6','t7','t8','yz2','yz1','t9','study','b1','b2','b3','b4','b5'];
+
+  // 列印第 2 頁：包廂區（A4 橫式，等比例）
+  function boxPrint(head) {
+    var on = boxOn(); if (!on.length) return '';
+    var S = .252, u = function(n){ return (n * S).toFixed(2) + 'mm'; }, h = boxBase(u);
+    on.forEach(function(b){
+      var t = tables[b.key]; if (!t) return;
+      h += '<div class="bx tb" style="left:' + u(b.r[0]) + ';top:' + u(b.r[1]) + ';width:' + u(b.r[2]) + ';height:' + u(b.r[3]) + '"><div>' + escH(t.label) + '<br>' + (filled(t) ? filled(t) + '／' : '') + b.s.length + '人</div></div>';
+      b.s.forEach(function(p, i){ if (t.seats[i]) h += '<div class="bs" style="left:' + u(p[0]) + ';top:' + u(p[1]) + '">' + (t.seats[i].name.trim() ? cellV(t.seats[i]) : '<div class="c cv empty" style="color:#aaa;font-size:7pt">' + (i + 1) + '</div>') + '</div>'; });
+    });
+    return '<div class="bpage"><div class="head"><div class="ttl">' + head + '</div><div class="meta">包廂 <b>' + boxSeats() + '</b> 位｜與玻璃屋不同空間，看不到舞台</div></div>' +
+      '<div class="bmap" style="width:' + u(BOX_W) + ';height:' + u(690) + '">' + h + '</div></div>';
+  }
 
   function buildPrintDoc(autoPrint) {
     var g = ORDER.groomName, b = ORDER.brideName, d = ORDER.weddingDate, s = ORDER.mealSession;
@@ -817,6 +915,10 @@ document.addEventListener('DOMContentLoaded', function () {
       '.bottom{display:grid;grid-template-columns:1fr 2.2fr;gap:3mm;margin-top:2.5mm;align-items:stretch}' +
       '.study-empty{border:.4mm dashed #bbb;border-radius:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6mm;color:#666;font-size:8pt;min-height:20mm}' +
       '.study-empty small{font-size:6.5pt;color:#aaa}' +
+      '.bpage{width:285mm;break-before:page;page-break-before:always}.bmap{position:relative;margin:4mm auto 0}' +
+      '.bx{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.6;font-size:7.5pt}.bx.wall{border:1.2mm solid #777}.bx.zl{background:#F8F4FB}.bx.zr{background:#FEF5F2}.bx.off{padding-bottom:75mm;background:#ECECEC;color:#777}.bx.win{background:#9CCBE8}.bx.part{background:#777}' +
+      '.bx.cab{background:#ddd;color:#777;font-size:6.5pt}.bx.door{background:#fff;border:.8mm solid #777;border-bottom:none;font-weight:700;color:#444}.bx.hall{background:#EFEFEF;color:#666;justify-content:space-between;padding:0 4mm}.bx.tb{background:#9D380E;color:#fff;font-weight:700;border-radius:1mm}' +
+      '.bs{position:absolute;width:13.4mm;transform:translate(-50%,-50%)}.bs .cv{min-height:10.6mm}.bs .cv .n{font-size:7.5pt}' +
       '.spk{display:flex;align-items:center;gap:1.2mm;background:#FFF4EE;border:.3mm solid #9D380E;border-radius:1mm;padding:.6mm 2mm;font-size:6.8pt;color:#9D380E;margin-bottom:-.6mm}';
 
     var body = '<div class="ps">' +
@@ -840,13 +942,13 @@ document.addEventListener('DOMContentLoaded', function () {
         '</div>' +
       '</div>' +
       '<div class="bottom">' + studyHtml + longTable('t9') + '</div>' +
-    '</div>';
+    '</div>' + boxPrint(escH((d || '') + (s ? ' ' + s : '')) + '　大院子 包廂區座位表<span class="cp">' + escH(g || b ? (g || '') + ' & ' + (b || '') : '') + '</span><span class="br">wedding fun 想樂</span>');
 
     // 自動縮放到一頁 A4 橫式
     var fit = '<script>window.addEventListener("load",function(){' +
       'var el=document.querySelector(".ps");var px=96/25.4;' +
       'var sc=Math.min(1,(285*px)/el.scrollWidth,(196*px)/el.scrollHeight);' +
-      'document.body.style.zoom=sc;' +
+      'document.body.style.zoom=sc;var bp=document.querySelector(".bpage");if(bp)bp.style.zoom=1/sc;' +
       (autoPrint ? 'setTimeout(function(){window.focus();window.print();},300);' : '') +
       '});<' + '/script>';
 
@@ -878,6 +980,12 @@ document.addEventListener('DOMContentLoaded', function () {
     t1Type = want;
     resizeSeats('t1', want === 'couple' ? 2 : 6);
     render(); scheduleSave();
+  };
+  document.getElementById('boxSelect').onchange = function(){
+    var keep = BOX_SIDES[this.value] || [];
+    var lost = BOX_TABLES.filter(function(b){ return tables[b.key] && keep.indexOf(b.side) < 0; }).reduce(function(n, b){ return n + filled(tables[b.key]); }, 0);
+    if (lost && !confirm('要關閉的包廂座位已有 ' + lost + ' 位賓客，會一併移除，確定？')) { this.value = boxMode; return; }
+    setBox(this.value);
   };
   document.getElementById('t9CapSelect').onchange = function(){
     t9Cap = parseInt(this.value);
@@ -919,6 +1027,7 @@ document.addEventListener('DOMContentLoaded', function () {
           mainCap = seat.mainCap || 18;
           t9Cap = seat.t9Cap || 10;
           t1Type = seat.t1Type === 'couple' ? 'couple' : 'round';
+          boxMode = seat.box || '';
           seed();
           Object.keys(seat.tables).forEach(function(k){
             if (tables[k]) {
@@ -937,8 +1046,9 @@ document.addEventListener('DOMContentLoaded', function () {
         applyLayoutVariant(layoutVariant);
         render();
         setStatus('saved', '已載入');
-        LOADED = true;
         SY_BASE = JSON.stringify(seat && seat.tables ? seat : syGet());
+        LOADED = true;
+        if (BOX_URL && !boxMode && BOX_SIDES[BOX_URL]) setBox(BOX_URL);
         lockEl.remove();
       })
       .catch(function(){
