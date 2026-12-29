@@ -132,10 +132,18 @@ body.at-bx .wfx-bar { display:none; }
   </div>
   <div class="cap-select" id="boxCtl" style="display:none">包廂
     <select id="boxSelect">
-      <option value="">不使用</option><option value="R">右側 18人（左側新娘房，一般配置）</option><option value="L">左側 18人（右側新娘房）</option><option value="LR">兩側都用 44人（人多時，沒有新娘房）</option>
+      <option value="">不使用包廂</option><option value="R">單側 18人（左側新娘房）</option><option value="L">單側 18人（右側新娘房）</option><option value="LR">雙側 44人（沒有新娘房）</option>
     </select>
   </div>
   <button class="btn ghost" onclick="openPrintWindow()">🖨️ 列印</button>
+  <button class="btn ghost" id="staffBtn" style="color:#999" title="想樂同事設定包廂用">想樂專用</button>
+</div>
+<div id="staffDlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;align-items:center;justify-content:center">
+  <form id="staffForm" style="background:#fff;border-radius:12px;padding:18px;width:min(320px,90vw);text-align:left">
+    <b>想樂專用</b><div id="staffMsg" style="font-size:13px;color:#777;margin:6px 0 8px">輸入密碼後可以設定包廂</div>
+    <input type="password" id="staffPw" autocomplete="off" style="width:100%;font-size:16px;padding:8px 10px;border:1px solid #ccc;border-radius:8px">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" id="staffNo">取消</button><button type="submit" class="btn" id="staffOk">確定</button></div>
+  </form>
 </div>
 
 <div class="stat">已安排 <b id="seatedCount">0</b> 人　<span id="kidCheck"></span></div>
@@ -403,7 +411,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // 同事在新人的座位表網址後面加 &box=1（一般配置：左側新娘房、右側 18 位）開啟一次即存檔；人多兩側都用 &box=LR（44 位）；左右相反用 &box=L；新人原網址之後就會看到包廂
   var BOX_URL = (location.search.match(/[?&]box=(LR|L|R|1)\b/) || [])[1] || ''; if (BOX_URL === '1') BOX_URL = 'R';   // 預設：左側新娘房、右側賓客 18 位
   var BOX_SIDES = { LR: ['L','M','R'], L: ['L'], R: ['R'] };
-  var boxMode = '';
+  var boxMode = '', STAFF_ON = false; try { STAFF_ON = sessionStorage.getItem('wfStaff') === '1'; } catch (e) {}   // 同事按「想樂專用」輸入密碼後，出現包廂選單
   var BOX_W = 855, BOX_H = 642, BOX_SPLIT = 427.5;   // 隔間在正中間（竣工圖為左右兩間等大的多功能空間）
   function seq(a, step, n, f) { var o = []; for (var i = 0; i < n; i++) o.push(f(a + step * i)); return o; }
   var BOX_TABLES = [
@@ -443,7 +451,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function renderBox() {
     var area = document.getElementById('boxArea'), on = boxOn();
-    document.getElementById('boxCtl').style.display = BOX_URL ? '' : 'none';
+    document.getElementById('boxCtl').style.display = (BOX_URL || STAFF_ON) ? '' : 'none'; document.getElementById('staffBtn').style.display = STAFF_ON ? 'none' : '';
     document.getElementById('boxSelect').value = boxMode;
     area.style.display = on.length ? '' : 'none'; area.innerHTML = '';
     if (!on.length) return;
@@ -1077,7 +1085,28 @@ document.addEventListener('DOMContentLoaded', function () {
     var lost = BOX_TABLES.filter(function(b){ return tables[b.key] && keep.indexOf(b.side) < 0; }).reduce(function(n, b){ return n + filled(tables[b.key]); }, 0);
     if (lost && !confirm('要關閉的包廂座位已有 ' + lost + ' 位賓客，會一併移除，確定？')) { this.value = boxMode; return; }
     setBox(this.value);
+    setTab(this.value ? 'bx' : 'gl');
   };
+  // 想樂專用：密碼由確認單系統驗證（和確認單同一組）
+  (function(){
+    var $ = function(i){ return document.getElementById(i); }, dlg = $('staffDlg'), tip = '輸入密碼後可以設定包廂';
+    var say = function(t, bad){ $('staffMsg').textContent = t; $('staffMsg').style.color = bad ? '#c0392b' : '#777'; };
+    $('staffBtn').onclick = function(){ if (!LOADED) return; say(tip); $('staffPw').value = ''; dlg.style.display = 'flex'; $('staffPw').focus(); };
+    $('staffNo').onclick = function(){ dlg.style.display = 'none'; };
+    $('staffForm').onsubmit = function(e){
+      e.preventDefault(); var v = $('staffPw').value; if (!v) return;
+      $('staffOk').disabled = true; say('確認中…');
+      fetch(BASE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token: TOKEN, action: 'checkStaff', pw: v }) })
+        .then(function(r){ return r.json(); })
+        .then(function(r){
+          if (!r || !r.success) { say('密碼不正確，請再試一次', true); $('staffPw').select(); return; }
+          STAFF_ON = true; try { sessionStorage.setItem('wfStaff', '1'); } catch (e) {}
+          dlg.style.display = 'none'; renderBox();
+        })
+        .catch(function(){ say('連線失敗，請再試一次', true); })
+        .then(function(){ $('staffOk').disabled = false; });
+    };
+  })();
   document.getElementById('t9CapSelect').onchange = function(){
     t9Cap = parseInt(this.value);
     resizeSeats('t9', t9Cap);
