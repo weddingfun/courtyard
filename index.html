@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 檔案：seating_courtyard.html｜版本：2026-12-25 加包廂區 -->
+<!-- 檔案：seating_courtyard.html｜版本：2026-12-25 加包廂區、戶外迎賓區 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
@@ -29,8 +29,8 @@ h1 { font-size:16px; letter-spacing:2px; text-align:center; margin-bottom:2px; }
 .save-status.saved { color:#2d8a3e; }
 .save-status.error { color:#c0392b; }
 
-.venue-wrap-outer { max-width:1450px; margin:0 auto; overflow-x:auto; display:flex; justify-content:center; }
-.venue-wrap { width:980px; flex-shrink:0; background:#fff; border-radius:10px; padding:14px; box-shadow:0 2px 12px rgba(0,0,0,.08); }
+.venue-wrap-outer { max-width:1450px; margin:0 auto; overflow-x:auto; display:flex; justify-content:flex-start; }
+.venue-wrap { margin:0 auto; width:980px; flex-shrink:0; background:#fff; border-radius:10px; padding:14px; box-shadow:0 2px 12px rgba(0,0,0,.08); }
 .floor-plan { position:relative; width:900px; height:1500px; margin:0 auto; background:#FCFBF8; border:1.5px solid #ddd; border-radius:6px; overflow:visible; }
 
 .zone-label { position:absolute; font-size:10px; color:#999; letter-spacing:2px; text-align:center; }
@@ -73,6 +73,21 @@ h1 { font-size:16px; letter-spacing:2px; text-align:center; margin-bottom:2px; }
 .seat.veg { background:#D4EDCC; color:#2d6a21; }
 .seat.kid { background:#CFE3F5; color:#1a4a7a; }
 .seat.veg.kid { background:linear-gradient(135deg,#D4EDCC 50%,#CFE3F5 50%); color:#1a1a1a; }
+.tabs { display:flex; justify-content:center; gap:6px; position:sticky; top:0; z-index:30; background:#EFECE7; padding:8px 10px; }
+.tabs button { flex:0 1 190px; font:700 15px/1.2 inherit; font-family:inherit; padding:11px 8px; border:1.5px solid #cfc8bc; border-radius:9px; background:#fff; color:#6b6459; cursor:pointer; }
+.tabs button.on { background:#9D380E; border-color:#9D380E; color:#fff; }
+.tabs small { font-weight:400; font-size:12px; margin-left:6px; opacity:.85; }
+.venue-wrap:not(.tab-od) .pg-od, .venue-wrap:not(.tab-od) #outdoor, .venue-wrap:not(.tab-gl) .pg-gl, .venue-wrap:not(.tab-gl) #floorPlan, .venue-wrap:not(.tab-bx) #boxArea { display:none !important; }
+body.at-bx .wfx-bar { display:none; }
+.wfx-it.od-hide { visibility:hidden !important; pointer-events:none !important; }
+@media print { .tabs { display:none; } }
+.od-title { width:900px; margin:4px auto 6px; font-size:14px; font-weight:700; color:#9D380E; display:flex; justify-content:space-between; }
+.od-title span { font-size:11px; font-weight:400; color:#777; }
+#outdoor { width:900px !important; height:470px !important; margin:0 auto !important; padding:0 !important; border:1.5px solid #ddd !important; border-radius:6px !important; display:block !important; letter-spacing:0 !important; overflow:hidden; box-sizing:border-box; }
+#outdoor svg { display:block; }
+.wfx-it.od-it { transform:translate(-50%,-50%) scale(.492) !important; font-size:21px !important; }
+.od-link { width:900px; margin:18px auto 6px; font-size:14px; font-weight:700; color:#9D380E; }
+.od-link span { font-size:11px; font-weight:400; color:#777; }
 .box-title { width:900px; margin:22px auto 6px; font-size:14px; font-weight:700; color:#9D380E; display:flex; justify-content:space-between; }
 .box-title span { font-size:11px; font-weight:400; color:#777; }
 .box-plan { position:relative; margin:0 auto; background:#FCFBF8; }
@@ -117,7 +132,7 @@ h1 { font-size:16px; letter-spacing:2px; text-align:center; margin-bottom:2px; }
   </div>
   <div class="cap-select" id="boxCtl" style="display:none">包廂
     <select id="boxSelect">
-      <option value="">不使用</option><option value="R">右側 18人（左側新娘房，一般配置）</option><option value="L">左側 18人（右側新娘房）</option><option value="LR">左＋右 44人（無新娘房）</option>
+      <option value="">不使用</option><option value="R">右側 18人（左側新娘房，一般配置）</option><option value="L">左側 18人（右側新娘房）</option><option value="LR">兩側都用 44人（人多時，沒有新娘房）</option>
     </select>
   </div>
   <button class="btn ghost" onclick="openPrintWindow()">🖨️ 列印</button>
@@ -133,7 +148,14 @@ h1 { font-size:16px; letter-spacing:2px; text-align:center; margin-bottom:2px; }
 </div>
 <div class="save-status" id="saveStatus"></div>
 
-<div class="venue-wrap-outer"><div class="venue-wrap">
+<div class="tabs" id="tabs">
+  <button data-t="od">戶外區<small></small></button><button data-t="gl" class="on">玻璃屋<small></small></button><button data-t="bx" style="display:none">包廂<small></small></button>
+</div>
+<div class="venue-wrap-outer"><div class="venue-wrap tab-gl">
+  <!-- 戶外區：依園區平面圖（109.06）等比例描繪，1cm＝.305px；桌子在這一區由 .od-it 縮成同比例；class wfx-band 讓加桌程式直接認得這一區 -->
+  <div class="od-title pg-od">戶外區<span>點一下桌子，可改直放／橫放、命名、移除</span></div>
+  <div class="wfx-band" id="outdoor"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" width="100%" height="100%" font-family="-apple-system,'PingFang TC','Noto Sans TC',sans-serif"><defs><pattern id="odG" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#EFEBE0"/><circle cx="4" cy="6" r="1.2" fill="#C9C1AC"/><circle cx="14" cy="3" r="1" fill="#D3CCBA"/><circle cx="10" cy="15" r="1.3" fill="#C9C1AC"/><circle cx="19" cy="18" r="1" fill="#D3CCBA"/></pattern><pattern id="odD" width="8" height="10" patternUnits="userSpaceOnUse"><rect width="8" height="10" fill="#EAD9BD"/><path d="M7.5 0V10" stroke="#D3BC95"/></pattern></defs><rect width="900" height="470" fill="#F6F7F0"/><path d="M81.7,90.3C93.9,92.4 127.5,96.7 154.8,103.2C182.0,109.6 214.0,116.6 245.1,129.0C276.1,141.4 311.9,158.8 341.1,177.7C370.2,196.6 396.0,218.3 419.9,242.2C443.8,266.1 468.2,295.9 484.4,321.0C500.6,346.1 510.2,371.2 517.4,392.7C524.5,414.2 525.7,440.4 527.4,450.0L495.9,447.1L193.5,447.1L193.5,123.2Z" fill="url(#odG)"/><path d="M51.6,0.0C56.4,6.9 66.6,29.6 80.3,41.6C93.9,53.5 105.8,62.1 133.3,71.7C160.7,81.2 210.4,87.2 245.1,98.9C279.7,110.6 315.5,129.2 341.1,141.9C366.6,154.5 379.3,160.5 398.4,174.8C417.5,189.2 429.5,210.7 455.7,227.9C482.0,245.1 520.2,265.1 556.1,278.0C591.9,290.9 632.5,299.5 670.7,305.3C708.9,311.0 753.1,312.9 785.4,312.4C817.6,311.9 845.1,305.7 864.2,302.4C883.3,299.0 894.0,294.0 900.0,292.4L900.0,321.0C893.3,322.5 874.2,322.5 859.9,329.6C845.5,336.8 826.2,351.1 814.0,364.0C801.8,376.9 792.0,392.7 786.8,407.0C781.5,421.3 783.2,442.8 782.5,450.0L527.4,450.0L527.4,450.0C525.7,440.4 524.5,414.2 517.4,392.7C510.2,371.2 500.6,346.1 484.4,321.0C468.2,295.9 443.8,266.1 419.9,242.2C396.0,218.3 370.2,196.6 341.1,177.7C311.9,158.8 276.1,141.4 245.1,129.0C214.0,116.6 182.0,109.6 154.8,103.2C127.5,96.7 93.9,92.4 81.7,90.3L81.7,76.0L51.6,76.0Z" fill="#DEDCD6" stroke="#BDB9AF"/><path d="M81.7,97.5L193.5,123.2L193.5,447.1L136.1,447.1L83.1,415.6L63.1,321.0L54.5,242.2L54.5,213.5L81.7,213.5Z" fill="url(#odD)" stroke="#A98A5B" stroke-width="1.5"/><path d="M0 34.4H51.6V217.8L55.9 315.3Q65.9 371.2 83.1 415.6L0 378.3Z" fill="#EAF3F9"/><path d="M0 34.4H51.6V217.8M61.6 315.3Q68.8 371.2 83.1 415.6" fill="none" stroke="#6BA1C7" stroke-width="5"/><text x="24.4" y="263.7" font-size="14" font-weight="700" fill="#27465c" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" writing-mode="vertical-rl">玻璃屋</text><rect x="54.5" y="76.0" width="26.5" height="108.9" fill="#fff" stroke="#999"/><text x="68.1" y="130.4" font-size="10" font-weight="400" fill="#555" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" writing-mode="vertical-rl">坡道 淨空</text><rect x="150.5" y="0.0" width="333.9" height="31.5" fill="#D9D5CC" stroke="#777" stroke-width="2"/><rect x="659.2" y="0.0" width="240.8" height="31.5" fill="#D9D5CC" stroke="#777" stroke-width="2"/><rect x="480.1" y="0.0" width="182.0" height="143.3" fill="#D9D5CC" stroke="#777" stroke-width="2"/><rect x="662.1" y="41.6" width="237.9" height="27.2" fill="#fff" stroke="#999"/><rect x="662.1" y="68.8" width="15.8" height="45.9" fill="#fff" stroke="#999"/><text x="570.4" y="55.9" font-size="15" font-weight="700" fill="#444" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >展覽廳</text><text x="570.4" y="88.9" font-size="12" font-weight="400" fill="#555" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >門廊</text><text x="799.7" y="60.2" font-size="10" font-weight="400" fill="#555" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >無障礙坡道 淨空</text><rect x="689.3" y="77.4" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="93.2" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="108.9" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="124.7" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="140.4" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="156.2" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="172.0" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="187.7" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="203.5" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="219.3" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="235.0" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="250.8" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="266.6" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="282.3" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><rect x="689.3" y="298.1" width="41.6" height="11.5" fill="#EDEBE5" stroke="#C9C5BB"/><circle cx="123.2" cy="10.0" r="40.1" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="123.2" cy="10.0" r="14.3" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="123.2" y="14.0" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">樹</text><circle cx="288.1" cy="86.0" r="40.1" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="288.1" cy="86.0" r="15.8" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="288.1" y="90.0" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">樹</text><circle cx="331.1" cy="86.0" r="40.1" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="331.1" cy="86.0" r="15.8" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="331.1" y="90.0" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">樹</text><circle cx="219.3" cy="190.6" r="27.2" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="219.3" y="194.6" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">大樹</text><circle cx="151.9" cy="322.5" r="51.6" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="151.9" cy="322.5" r="15.8" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="151.9" y="326.5" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">樹</text><circle cx="206.4" cy="435.7" r="51.6" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="206.4" cy="435.7" r="15.8" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><circle cx="259.4" cy="375.5" r="51.6" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="259.4" cy="375.5" r="15.8" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="259.4" y="379.5" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">樹</text><circle cx="301.0" cy="397.0" r="51.6" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="301.0" cy="397.0" r="15.8" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="301.0" y="401.0" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">樹</text><circle cx="339.6" cy="392.7" r="73.1" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="339.6" cy="392.7" r="21.5" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="339.6" y="396.7" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">樹</text><circle cx="427.1" cy="394.1" r="73.1" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="427.1" cy="394.1" r="21.5" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="427.1" y="398.1" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">樹</text><circle cx="762.4" cy="216.4" r="74.5" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="762.4" cy="216.4" r="38.7" fill="#CDBFA8" stroke="#8A7256"/><circle cx="762.4" cy="216.4" r="22.9" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="762.4" y="220.4" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">大樹</text><circle cx="877.1" cy="407.0" r="73.1" fill="#7FA66B" fill-opacity=".12" stroke="#7FA66B" stroke-opacity=".7" stroke-dasharray="4 4"/><circle cx="877.1" cy="407.0" r="21.5" fill="#8A7256" stroke="#5F4C36" stroke-width="1.5"/><text x="877.1" y="411.0" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">樹</text><rect x="57.3" y="217.8" width="60.2" height="97.5" fill="#9D380E" fill-opacity=".09" stroke="#9D380E" stroke-dasharray="5 4"/><text x="87.4" y="252.2" font-size="11" font-weight="700" fill="#9D380E" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >玻璃屋</text><text x="87.4" y="269.4" font-size="11" font-weight="700" fill="#9D380E" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >入口</text><text x="87.4" y="292.4" font-size="10" font-weight="400" fill="#9D380E" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >請淨空</text><text x="137.6" y="372.6" font-size="14" font-weight="700" fill="#7A5B2C" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >木平台</text><text x="137.6" y="391.2" font-size="10" font-weight="400" fill="#7A5B2C" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >常放收禮桌</text><text x="333.9" y="285.2" font-size="14" font-weight="700" fill="#6b6655" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >碎石區</text><text x="570.4" y="189.2" font-size="14" font-weight="700" fill="#5d6b4a" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >展覽廳前</text><text x="570.4" y="209.2" font-size="10" font-weight="400" fill="#5d6b4a" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >也可放收禮桌</text><text x="642.0" y="371.2" font-size="12" font-weight="400" fill="#777" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >步道・賓客動線</text><path d="M0 452.9H527.4M600.5 452.9H657.8M776.8 452.9H900" stroke="#777" stroke-width="5"/><rect x="527.4" y="432.8" width="73.1" height="25.8" fill="#9D380E"/><text x="563.9" y="450.7" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">園區大門</text><rect x="657.8" y="448.6" width="118.9" height="8.6" fill="#fff" stroke="#777"/><text x="716.6" y="441.4" font-size="10" font-weight="400" fill="#777" text-anchor="middle" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke" >車輛出入口</text></svg></div>
+  <div class="od-link pg-gl">玻璃屋室內<span>　最上方的「大門口」就是戶外區的「玻璃屋入口」</span></div>
   <div class="floor-plan" id="floorPlan">
 
     <div class="door-bar" style="left:620px; top:10px; width:130px;">大門口（舞台區）</div>
@@ -378,7 +400,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // 欄位值：'整套音響' → plan（音控台/雅座二/雅座一）；'單顆音響'或其他（含空白）→ venue（雅座二/雅座一/音控台，預設）
   var layoutVariant = 'venue';
   // ── 包廂區（玻璃屋旁多功能空間）：依竣工圖等比例，單位公分 ──
-  // 同事在新人的座位表網址後面加 &box=1（一般配置：左側新娘房、右側 18 位）開啟一次即存檔；特殊情況用 &box=L／&box=LR；新人原網址之後就會看到包廂
+  // 同事在新人的座位表網址後面加 &box=1（一般配置：左側新娘房、右側 18 位）開啟一次即存檔；人多兩側都用 &box=LR（44 位）；左右相反用 &box=L；新人原網址之後就會看到包廂
   var BOX_URL = (location.search.match(/[?&]box=(LR|L|R|1)\b/) || [])[1] || ''; if (BOX_URL === '1') BOX_URL = 'R';   // 預設：左側新娘房、右側賓客 18 位
   var BOX_SIDES = { LR: ['L','M','R'], L: ['L'], R: ['R'] };
   var boxMode = '';
@@ -691,6 +713,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function updateStat() {
+    tabInfo();
     var count = 0;
     Object.keys(tables).forEach(function(k){
       tables[k].seats.forEach(function(s){ if (s.name.trim()) count++; });
@@ -813,6 +836,74 @@ document.addEventListener('DOMContentLoaded', function () {
     return '<div class="bpage"><div class="head"><div class="ttl">' + head + '</div><div class="meta">包廂 <b>' + boxSeats() + '</b> 位｜與玻璃屋不同空間，看不到舞台</div></div>' +
       '<div class="bmap" style="width:' + u(BOX_W) + ';height:' + u(690) + '">' + h + '</div></div>';
   }
+
+  // 列印：戶外桌子位置（A4 橫式）
+  function outdoorPrint(head) {
+    var X = window.WFX ? WFX.state() : {}, ids = Object.keys(X).filter(function(k){ return X[k].z === '.wfx-band'; });
+    if (!ids.length) return '';
+    var h = ids.map(function(k){
+      var el = document.querySelector('.wfx-it[data-x="' + k + '"]'); if (!el) return '';
+      return '<div style="position:absolute;transform:translate(-50%,-50%);left:' + X[k].x + '%;top:' + X[k].y + '%;width:' + el.offsetWidth * .492 + 'px;height:' + el.offsetHeight * .492 + 'px;background:#6BA1C7;border:1px solid #3f749a;color:#fff;font:700 10px/1.1 sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;border-radius:' + (el.classList.contains('round') ? '50%' : '3px') + ';' + (el.style.writingMode ? 'writing-mode:' + el.style.writingMode : '') + '">' + escH(X[k].label || X[k].item) + '</div>';
+    }).join('');
+    return '<div class="bpage"><div class="head"><div class="ttl">' + head + '</div><div class="meta">加放桌子 <b>' + ids.length + '</b> 張</div></div><div style="position:relative;width:900px;height:470px;margin:6mm auto 0;zoom:1.17">' + document.getElementById('outdoor').innerHTML + h + '</div></div>';
+  }
+  // 戶外區比例比室內小：桌子在這一區縮成同比例；只點一下「長桌」時，依序排在木平台上
+  var TAB = 'gl', ZONE = { od: '.wfx-band', gl: '#floorPlan' };
+  function setTab(t) {
+    TAB = t; var w = document.querySelector('.venue-wrap');
+    ['od','gl','bx'].forEach(function(k){ w.classList.toggle('tab-' + k, k === t); });
+    document.body.classList.toggle('at-bx', t === 'bx');
+    document.querySelectorAll('#tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.t === t); });
+    odSync(); window.dispatchEvent(new Event('resize'));
+  }
+  function tabInfo() {
+    var X = window.WFX ? WFX.state() : {}, bx = boxOn().map(function(b){ return b.key; }), gl = 0, bn = 0, od = 0;
+    Object.keys(tables).forEach(function(k){ var n = filled(tables[k]); if (bx.indexOf(k) >= 0) bn += n; else gl += n; });
+    Object.keys(X).forEach(function(k){ if (X[k].z !== '#floorPlan') od++; });
+    var txt = { od: od ? od + ' 張桌' : '', gl: gl + ' 人', bx: bn + '／' + boxSeats() + ' 人' };
+    document.querySelectorAll('#tabs button').forEach(function(b){ var e = b.querySelector('small'); if (e.textContent !== txt[b.dataset.t]) e.textContent = txt[b.dataset.t]; if (b.dataset.t === 'bx') b.style.display = bx.length ? '' : 'none'; });
+    if (TAB === 'bx' && !bx.length) setTab('gl');
+  }
+  document.getElementById('tabs').addEventListener('click', function(ev){ var b = ev.target.closest('button'); if (b) setTab(b.dataset.t); });
+  // 在玻璃屋分頁只「點一下」長桌：切到戶外區放好（用拖的則放在目前分頁）
+  var chipAt = null;
+  window.addEventListener('pointerdown', function(ev){ var c = ev.target.closest && ev.target.closest('.wfx-chip:not(.full)'); chipAt = c ? [ev.clientX, ev.clientY] : null; }, true);
+  window.addEventListener('pointerup', function(ev){ if (chipAt && TAB !== 'od' && Math.hypot(ev.clientX - chipAt[0], ev.clientY - chipAt[1]) < 6 && !document.querySelector('.wfx-it.drag')) setTab('od'); chipAt = null; }, true);
+  var OD_SLOT = [[708,872],[708,894],[708,916],[720,1062],[800,930]], odSeen = null, odDrag = '';
+  function odSync() {
+    tabInfo();
+    var X = window.WFX ? WFX.state() : {}, moved = false, drag = document.querySelector('.wfx-it.drag');
+    document.querySelectorAll('.wfx-it[data-x]').forEach(function(el){ var e = X[el.dataset.x]; el.classList.toggle('od-it', !!e && e.z === '.wfx-band'); el.classList.toggle('od-hide', !!e && !el.classList.contains('drag') && e.z !== ZONE[TAB]); });
+    if (drag) { odDrag = drag.dataset.x; return; }
+    var ids = Object.keys(X);
+    // 沒落在任何一區的桌子（拖到圖外、或改版前的舊位置）：收回目前分頁／木平台，才不會看不到
+    ids.forEach(function(k){
+      var e = X[k]; if (e.z) return; moved = true;
+      if (TAB === 'gl' && k === odDrag) { e.z = '#floorPlan'; e.x = Math.max(8, Math.min(92, e.x)); e.y = Math.max(3, Math.min(97, e.y)); }
+      else { e.z = '.wfx-band'; e.x = 12; e.y = 62; if (odSeen) delete odSeen[k]; else odSeen = {}; }
+    });
+    if (odSeen) ids.forEach(function(k){
+      var e = X[k]; if (odSeen[k] || e.z !== '.wfx-band' || e.y !== 62 || (e.x - 12) % 15) return;
+      for (var i = 0; i < OD_SLOT.length; i++) {
+        var x = Math.round((OD_SLOT[i][0] - 612) / 628 * 1000) / 10, y = Math.round((OD_SLOT[i][1] - 776) / 328 * 1000) / 10;
+        if (!ids.some(function(q){ return q !== k && X[q].z === '.wfx-band' && Math.abs(X[q].x - x) < 6 && Math.abs(X[q].y - y) < 5; })) { e.x = x; e.y = y; moved = true; break; }
+      }
+    });
+    odSeen = {}; ids.forEach(function(k){ odSeen[k] = 1; });
+    if (moved) window.dispatchEvent(new Event('resize'));
+  }
+  new MutationObserver(odSync).observe(document.querySelector('.venue-wrap'), { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+
+  // 桌子都放戶外時只印上面那頁；室內也有加桌時，再加印共用程式的全場位置圖（先收起包廂，字才夠大）
+  window.addEventListener('load', function(){ setTimeout(function(){
+    var ext = window.openPrintWindow;
+    window.openPrintWindow = function(){
+      var X = window.WFX ? WFX.state() : {}, inside = Object.keys(X).some(function(k){ return X[k].z !== '.wfx-band'; });
+      if (inside) { var t0 = TAB; if (t0 === 'gl') { ext(); return; } setTab('gl'); setTimeout(function(){ ext(); setTab(t0); }, 120); return; }
+      var w = window.open('', '_blank'); if (!w) { alert('瀏覽器阻擋了列印視窗彈出，請允許本頁的彈出視窗後再試一次。'); return; }
+      w.document.open(); w.document.write(buildPrintDoc(true)); w.document.close();
+    };
+  }, 0); });
 
   function buildPrintDoc(autoPrint) {
     var g = ORDER.groomName, b = ORDER.brideName, d = ORDER.weddingDate, s = ORDER.mealSession;
@@ -942,13 +1033,13 @@ document.addEventListener('DOMContentLoaded', function () {
         '</div>' +
       '</div>' +
       '<div class="bottom">' + studyHtml + longTable('t9') + '</div>' +
-    '</div>' + boxPrint(escH((d || '') + (s ? ' ' + s : '')) + '　大院子 包廂區座位表<span class="cp">' + escH(g || b ? (g || '') + ' & ' + (b || '') : '') + '</span><span class="br">wedding fun 想樂</span>');
+    '</div>' + outdoorPrint(escH((d || '') + (s ? ' ' + s : '')) + '　大院子 戶外桌子位置<span class="cp">' + escH(g || b ? (g || '') + ' & ' + (b || '') : '') + '</span><span class="br">wedding fun 想樂</span>') + boxPrint(escH((d || '') + (s ? ' ' + s : '')) + '　大院子 包廂區座位表<span class="cp">' + escH(g || b ? (g || '') + ' & ' + (b || '') : '') + '</span><span class="br">wedding fun 想樂</span>');
 
     // 自動縮放到一頁 A4 橫式
     var fit = '<script>window.addEventListener("load",function(){' +
       'var el=document.querySelector(".ps");var px=96/25.4;' +
       'var sc=Math.min(1,(285*px)/el.scrollWidth,(196*px)/el.scrollHeight);' +
-      'document.body.style.zoom=sc;var bp=document.querySelector(".bpage");if(bp)bp.style.zoom=1/sc;' +
+      'document.body.style.zoom=sc;[].forEach.call(document.querySelectorAll(".bpage"),function(bp){bp.style.zoom=1/sc});' +
       (autoPrint ? 'setTimeout(function(){window.focus();window.print();},300);' : '') +
       '});<' + '/script>';
 
@@ -1048,7 +1139,7 @@ document.addEventListener('DOMContentLoaded', function () {
         setStatus('saved', '已載入');
         SY_BASE = JSON.stringify(seat && seat.tables ? seat : syGet());
         LOADED = true;
-        if (BOX_URL && !boxMode && BOX_SIDES[BOX_URL]) setBox(BOX_URL);
+        if (BOX_URL && BOX_SIDES[BOX_URL] && (!boxMode || (BOX_URL === 'LR' && boxMode !== 'LR'))) setBox(BOX_URL);   // &box=LR：已開單側的可直接升級成兩側，原本名單保留
         lockEl.remove();
       })
       .catch(function(){
